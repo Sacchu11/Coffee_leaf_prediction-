@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pth
+*.keras
+dataset/
+test_images/
+.vscode/
+venv/
+*.egg-info/

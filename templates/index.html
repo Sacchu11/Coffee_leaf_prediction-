@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Coffee Leaf Disease Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom right, #1f4037, #99f2c8);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+      position: relative;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Floating Real Coffee Leaves */
+    .leaf {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      background: url('https://i.imgur.com/KL2eQyq.png') no-repeat center/contain;
+      animation: floatLeaf linear infinite;
+    }
+    .leaf:nth-child(1) {
+      left: 10%; top: -60px; animation-duration: 18s;
+    }
+    .leaf:nth-child(2) {
+      left: 40%; top: -80px; animation-duration: 22s;
+    }
+    .leaf:nth-child(3) {
+      left: 70%; top: -100px; animation-duration: 20s;
+    }
+
+    @keyframes floatLeaf {
+      0% { transform: translateY(-100px) rotate(0deg); }
+      100% { transform: translateY(120vh) rotate(360deg); }
+    }
+
+    h1 {
+      font-size: 3rem;
+      margin: 20px 0 10px;
+      background: linear-gradient(to right, #00cec9, #8e44ad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: fadeIn 1.5s ease;
+    }
+
+    p {
+      font-size: 1.2rem;
+      text-align: center;
+      max-width: 600px;
+      margin-bottom: 30px;
+      animation: fadeIn 1.8s ease;
+    }
+
+    .upload-box {
+      background: rgba(255,255,255,0.08);
+      border: 2px dashed #00cec9;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      padding: 30px;
+      text-align: center;
+      transition: background 0.3s ease;
+    }
+
+    .upload-box.dragover {
+      background: rgba(0, 206, 201, 0.15);
+    }
+
+    .upload-box input {
+      display: none;
+    }
+
+    .upload-label {
+      font-size: 1rem;
+      font-weight: bold;
+      background: #00b894;
+      color: #fff;
+      padding: 12px 26px;
+      border-radius: 30px;
+      cursor: pointer;
+      margin-top: 15px;
+      display: inline-block;
+    }
+
+    .upload-label:hover {
+      background: #00cec9;
+    }
+
+    .file-name {
+      margin-top: 10px;
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .submit-btn {
+      margin-top: 20px;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 30px;
+      background: #8e44ad;
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .submit-btn:hover {
+      background: #a29bfe;
+    }
+
+    .spinner {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .output {
+      margin-top: 40px;
+      text-align: center;
+    }
+
+    .output img {
+      max-width: 300px;
+      border-radius: 12px;
+      margin-top: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .prediction-text {
+      margin-top: 20px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #f8f9fa;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Real Leaves -->
+  <div class="leaf"></div>
+  <div class="leaf"></div>
+  <div class="leaf"></div>
+
+  <h1>🌿 Coffee Leaf Analyzer</h1>
+  <p>Upload a coffee leaf image and let AI detect diseases like Rust or Phoma instantly.</p>
+
+  <form method="POST" enctype="multipart/form-data" onsubmit="showSpinner()">
+    <div class="upload-box" id="drop-area" onclick="document.getElementById('image').click()">
+      <p>📤 Drag & Drop your image here or click below to choose</p>
+      <input type="file" name="image" id="image" onchange="displayFileName(event)">
+      <label for="image" class="upload-label">Select Image</label>
+      <div id="file-name" class="file-name"></div>
+    </div>
+
+    <button type="submit" class="submit-btn">🚀 Analyze</button>
+    <div class="spinner" id="spinner">⏳ Analyzing...</div>
+  </form>
+
+  {% if prediction %}
+  <div class="output">
+    <img src="{{ image_path }}" alt="Leaf Image">
+    <div class="prediction-text">🧠 Prediction: {{ prediction }}</div>
+  </div>
+  {% endif %}
+
+  <script>
+    const dropArea = document.getElementById("drop-area");
+    const imageInput = document.getElementById("image");
+
+    ['dragenter', 'dragover'].forEach(event => {
+      dropArea.addEventListener(event, e => {
+        e.preventDefault();
+        dropArea.classList.add("dragover");
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(event => {
+      dropArea.addEventListener(event, e => {
+        e.preventDefault();
+        dropArea.classList.remove("dragover");
+      });
+    });
+
+    dropArea.addEventListener("drop", e => {
+      imageInput.files = e.dataTransfer.files;
+      displayFileName();
+    });
+
+    function displayFileName() {
+      const fileName = imageInput.files[0]?.name;
+      document.getElementById("file-name").innerText = fileName
+        ? "📄 Selected: " + fileName
+        : "";
+    }
+
+    function showSpinner() {
+      document.getElementById("spinner").style.display = "block";
+    }
+  </script>
+</body>
+</html>
